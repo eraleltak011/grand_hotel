@@ -1,0 +1,60 @@
+{
+  "label": "before",
+  "quality": "low",
+  "resolution": [
+    1600,
+    900
+  ],
+  "startup_s": 2.723,
+  "shots": {
+    "lobby_wide": {
+      "ms": 25.8,
+      "calls": 227,
+      "tris": 7793757
+    },
+    "lounge": {
+      "ms": 18.5,
+      "calls": 136,
+      "tris": 6211397
+    },
+    "front_desk": {
+      "ms": 19.7,
+      "calls": 193,
+      "tris": 6625159
+    },
+    "chandelier": {
+      "ms": 24.9,
+      "calls": 177,
+      "tris": 7456529
+    },
+    "wood_marble": {
+      "ms": 17.8,
+      "calls": 146,
+      "tris": 6266461
+    },
+    "sofa_close": {
+      "ms": 18,
+      "calls": 148,
+      "tris": 6454133
+    },
+    "gallery": {
+      "ms": 22.1,
+      "calls": 193,
+      "tris": 7554437
+    }
+  },
+  "memory": {
+    "meshes": 123,
+    "loaded_tris": 3976058,
+    "geometry_MB": 323.4,
+    "textures_MB": 422.7,
+    "gl": {
+      "geometries": 125,
+      "textures": 72
+    }
+  },
+  "zoneSwitch": null,
+  "console": [
+    "error: Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ]
+}
