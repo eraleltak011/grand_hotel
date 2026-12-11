@@ -44,6 +44,7 @@ for (const name of only) {
   }, [s]);
 }
 const metrics = { label, quality: q, resolution: [W, H], startup_s: startup, shots: {} };
+metrics.timings = await page.evaluate(() => window.__lobby.timings);
 for (const name of only) {
   const s = SHOTS[name];
   const ok = await page.evaluate(async ([s]) => {

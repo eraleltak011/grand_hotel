@@ -7,3 +7,4 @@ public/hdri/
 *.log
 public/models/*
 !public/models/baked/
+.bake/

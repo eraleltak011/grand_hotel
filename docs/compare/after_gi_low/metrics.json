@@ -1,0 +1,123 @@
+{
+  "label": "after_gi",
+  "quality": "low",
+  "resolution": [
+    1600,
+    900
+  ],
+  "startup_s": 22.735,
+  "shots": {
+    "lobby_wide": {
+      "ms": 23.3,
+      "calls": 460,
+      "tris": 9920439
+    },
+    "lounge": {
+      "ms": 18.5,
+      "calls": 219,
+      "tris": 8097467
+    },
+    "front_desk": {
+      "ms": 19.4,
+      "calls": 281,
+      "tris": 8114193
+    },
+    "chandelier": {
+      "ms": 24.1,
+      "calls": 384,
+      "tris": 9416625
+    },
+    "wood_marble": {
+      "ms": 22.5,
+      "calls": 249,
+      "tris": 8359695
+    },
+    "sofa_close": {
+      "ms": 19,
+      "calls": 247,
+      "tris": 8438897
+    },
+    "gallery": {
+      "ms": 22.3,
+      "calls": 427,
+      "tris": 9770493
+    },
+    "corridor": {
+      "ms": 9.5,
+      "calls": 201,
+      "tris": 2177227
+    },
+    "room_entry": {
+      "ms": 21.2,
+      "calls": 494,
+      "tris": 9685749
+    },
+    "room_bed": {
+      "ms": 10.7,
+      "calls": 271,
+      "tris": 2449421
+    },
+    "bathroom": {
+      "ms": 10.2,
+      "calls": 271,
+      "tris": 3094139
+    },
+    "room_sea": {
+      "ms": 10.4,
+      "calls": 200,
+      "tris": 2942907
+    },
+    "window_sea": {
+      "ms": 11.8,
+      "calls": 153,
+      "tris": 2713739
+    },
+    "terrace_sea": {
+      "ms": 14,
+      "calls": 145,
+      "tris": 3773803
+    },
+    "aerial": {
+      "ms": 28.3,
+      "calls": 688,
+      "tris": 10571635
+    }
+  },
+  "memory": {
+    "meshes": 386,
+    "loaded_tris": 5974215,
+    "geometry_MB": 390.3,
+    "textures_MB": 1222.1,
+    "gl": {
+      "geometries": 302,
+      "textures": 158
+    }
+  },
+  "zoneSwitch": {
+    "zone": "room201",
+    "loadMs": 741,
+    "buildMs": 144.1
+  },
+  "console": [
+    "error: Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "error: THREE.WebGLProgram: Shader Error 0 - VALIDATE_STATUS false\n\nMaterial Name: paint@room201+lm\nMaterial Type: MeshStandardMaterial\n\nProgram Info Log: Vertex shader is not compiled.\nVERTEX\n\nERROR: 0:161: 'vGIW' : redefinition\n\n  156: \tfloat fresnel = exp2( ( - 5.55473 * dotVH - 6.98316 ) * dotVH );\n  157: \treturn f0 * ( 1.0 - fresnel ) + ( f90 * fresnel );\n  158: } // validated\n  159: varying vec3 vGIW;\n  160: varying vec3 vGlowW;\n> 161: varying vec3 vGIW;\n  162: #ifdef USE_BATCHING\n  163: \t#if ! defined( GL_ANGLE_multi_draw )\n  164: \t#define gl_DrawID _gl_DrawID\n  165: \tuniform int _gl_DrawID;\n  166: \t#endif\n  167: \tuniform highp sampler2D batchingTexture;\nFRAGMENT\n\nERROR: 0:228: 'vGIW' : redefinition\nERROR: 0:229: 'uGIProbe' : redefinition\nERROR: 0:230: 'uGIOrigin' : redefinition\nERROR: 0:230: 'uGIStep' : redefinition\nERROR: 0:230: 'uGIDims' : redefinition\nERROR: 0:231: 'giProbeIrradiance' : function already has a body\nERROR: 0:241: 'giOutside' : function already has a body\n\n  223:           #define GLOW_N 24\n  224:           uniform vec3 uGlowPos[GLOW_N];\n  225:           uniform vec3 uGlowCol[GLOW_N];\n  226:           uniform float uGlowR2;\n  227:           varying vec3 vGlowW;\n> 228:         varying vec3 vGIW;\n  229:         uniform highp sampler3D uGIProbe;\n  230:         uniform vec3 uGIOrigin, uGIStep, uGIDims;\n  231:         vec3 giProbeIrradiance( vec3 p, vec3 n ) {\n  232:           vec3 g = ( p - uGIOrigin ) / uGIStep + 0.5;\n  233:           g = clamp( g, vec3( 0.5 ), uGIDims - 0.5 );\n  234:           vec2 xy = g.xy / uGIDims.xy;",
+    "warning: WebGL: INVALID_OPERATION: useProgram: program not valid",
+    "error: THREE.WebGLProgram: Shader Error 1282 - VALIDATE_STATUS false\n\nMaterial Name: paintCeiling@room201+lm\nMaterial Type: MeshStandardMaterial\n\nProgram Info Log: Vertex shader is not compiled.\nVERTEX\n\nERROR: 0:159: 'vGIW' : redefinition\n\n  154: \tfloat fresnel = exp2( ( - 5.55473 * dotVH - 6.98316 ) * dotVH );\n  155: \treturn f0 * ( 1.0 - fresnel ) + ( f90 * fresnel );\n  156: } // validated\n  157: varying vec3 vGIW;\n  158: varying vec3 vGlowW;\n> 159: varying vec3 vGIW;\n  160: #ifdef USE_BATCHING\n  161: \t#if ! defined( GL_ANGLE_multi_draw )\n  162: \t#define gl_DrawID _gl_DrawID\n  163: \tuniform int _gl_DrawID;\n  164: \t#endif\n  165: \tuniform highp sampler2D batchingTexture;\nFRAGMENT\n\nERROR: 0:227: 'vGIW' : redefinition\nERROR: 0:228: 'uGIProbe' : redefinition\nERROR: 0:229: 'uGIOrigin' : redefinition\nERROR: 0:229: 'uGIStep' : redefinition\nERROR: 0:229: 'uGIDims' : redefinition\nERROR: 0:230: 'giProbeIrradiance' : function already has a body\nERROR: 0:240: 'giOutside' : function already has a body\n\n  222:           #define GLOW_N 24\n  223:           uniform vec3 uGlowPos[GLOW_N];\n  224:           uniform vec3 uGlowCol[GLOW_N];\n  225:           uniform float uGlowR2;\n  226:           varying vec3 vGlowW;\n> 227:         varying vec3 vGIW;\n  228:         uniform highp sampler3D uGIProbe;\n  229:         uniform vec3 uGIOrigin, uGIStep, uGIDims;\n  230:         vec3 giProbeIrradiance( vec3 p, vec3 n ) {\n  231:           vec3 g = ( p - uGIOrigin ) / uGIStep + 0.5;\n  232:           g = clamp( g, vec3( 0.5 ), uGIDims - 0.5 );\n  233:           vec2 xy = g.xy / uGIDims.xy;",
+    "warning: WebGL: INVALID_OPERATION: useProgram: program not valid",
+    "error: THREE.WebGLProgram: Shader Error 1282 - VALIDATE_STATUS false\n\nMaterial Name: tileWall@room201+lm\nMaterial Type: MeshPhysicalMaterial\n\nProgram Info Log: Vertex shader is not compiled.\nVERTEX\n\nERROR: 0:164: 'vGIW' : redefinition\n\n  159: \tfloat fresnel = exp2( ( - 5.55473 * dotVH - 6.98316 ) * dotVH );\n  160: \treturn f0 * ( 1.0 - fresnel ) + ( f90 * fresnel );\n  161: } // validated\n  162: varying vec3 vGIW;\n  163: varying vec3 vGlowW;\n> 164: varying vec3 vGIW;\n  165: #ifdef USE_BATCHING\n  166: \t#if ! defined( GL_ANGLE_multi_draw )\n  167: \t#define gl_DrawID _gl_DrawID\n  168: \tuniform int _gl_DrawID;\n  169: \t#endif\n  170: \tuniform highp sampler2D batchingTexture;\nFRAGMENT\n\nERROR: 0:231: 'vGIW' : redefinition\nERROR: 0:232: 'uGIProbe' : redefinition\nERROR: 0:233: 'uGIOrigin' : redefinition\nERROR: 0:233: 'uGIStep' : redefinition\nERROR: 0:233: 'uGIDims' : redefinition\nERROR: 0:234: 'giProbeIrradiance' : function already has a body\nERROR: 0:244: 'giOutside' : function already has a body\n\n  226:           #define GLOW_N 24\n  227:           uniform vec3 uGlowPos[GLOW_N];\n  228:           uniform vec3 uGlowCol[GLOW_N];\n  229:           uniform float uGlowR2;\n  230:           varying vec3 vGlowW;\n> 231:         varying vec3 vGIW;\n  232:         uniform highp sampler3D uGIProbe;\n  233:         uniform vec3 uGIOrigin, uGIStep, uGIDims;\n  234:         vec3 giProbeIrradiance( vec3 p, vec3 n ) {\n  235:           vec3 g = ( p - uGIOrigin ) / uGIStep + 0.5;\n  236:           g = clamp( g, vec3( 0.5 ), uGIDims - 0.5 );\n  237:           vec2 xy = g.xy / uGIDims.xy;",
+    "warning: WebGL: INVALID_OPERATION: useProgram: program not valid",
+    "warning: WebGL: INVALID_OPERATION: useProgram: program not valid",
+    "warning: WebGL: INVALID_OPERATION: useProgram: program not valid",
+    "warning: WebGL: INVALID_OPERATION: useProgram: program not valid",
+    "warning: WebGL: INVALID_OPERATION: useProgram: program not valid",
+    "warning: WebGL: INVALID_OPERATION: useProgram: program not valid",
+    "warning: WebGL: INVALID_OPERATION: useProgram: program not valid",
+    "warning: WebGL: INVALID_OPERATION: useProgram: program not valid",
+    "warning: WebGL: INVALID_OPERATION: useProgram: program not valid",
+    "warning: WebGL: INVALID_OPERATION: useProgram: program not valid",
+    "warning: WebGL: INVALID_OPERATION: useProgram: program not valid",
+    "warning: WebGL: INVALID_OPERATION: useProgram: program not valid",
+    "warning: WebGL: INVALID_OPERATION: useProgram: program not valid",
+    "warning: WebGL: INVALID_OPERATION: useProgram: program not valid"
+  ]
+}

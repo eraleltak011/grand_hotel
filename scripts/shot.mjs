@@ -11,7 +11,7 @@ const browser = await chromium.launch({
 const page = await browser.newPage({ viewport: { width: W, height: H } });
 page.on('pageerror', (e) => console.log('pageerror', e.message.slice(0, 400)));
 page.on('console', (m) => { if (m.type() === 'error') console.log('console', m.text().slice(0, 300)); });
-await page.goto(`http://localhost:5173/?shot=1&q=${opt.q || 'high'}&pr=1${opt.tod ? '&tod=' + opt.tod : ''}`);
+await page.goto(`http://localhost:5173/?shot=1&q=${opt.q || 'high'}&pr=1${opt.tod ? '&tod=' + opt.tod : ''}${opt.nogi ? '&nogi=1' : ''}`);
 await page.waitForFunction(() => window.__lobby && (window.__lobby.ready || window.__lobby.error), null, { timeout: 180000 });
 await page.addStyleTag({ content: '#ui,#hint,#stats,#doorhint,#reticle,#loading{display:none!important}' });
 if (opt.hide) await page.evaluate((names) => { for (const n of names) { const o = window.__lobby.scene.getObjectByName(n); if (o) o.visible = false; else console.error('no object ' + n); } }, opt.hide.split(','));

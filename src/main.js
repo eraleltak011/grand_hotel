@@ -11,11 +11,13 @@ import { ZONES, PORTALS } from './world/layout.js';
 import { LobbyZone } from './zones/lobby.js';
 import { ExteriorZone } from './zones/exterior.js';
 import { captureProbe } from './lighting/probes.js';
+import { loadZoneGI, applyZoneGI } from './lighting/gi.js';
 import { TimeOfDay } from './world/timeofday.js';
 
 const params = new URLSearchParams(location.search);
 const quality = params.get('q') === 'low' ? 'low' : 'high';
 const hi = quality === 'high';
+const useGI = !params.has('nogi');
 const msg = (t) => { const e = document.getElementById('loadmsg'); if (e) e.textContent = t; };
 
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: params.has('shot') });
@@ -34,7 +36,7 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.05, 50000);
 
 const stats = { t0: performance.now(), frames: 0, fps: 0, ms: 0 };
-const L = (window.__lobby = { scene, renderer, camera, stats, ready: false, quality, timings: {} });
+const L = (window.__lobby = { scene, renderer, camera, stats, ready: false, quality, timings: {}, THREE });
 
 // zone classes by id; zones without a class are reserved areas (plans only)
 const ZONE_CLASSES = { lobby: LobbyZone, terrace: ExteriorZone };
@@ -87,6 +89,21 @@ async function init() {
   msg('lobby');
   t0 = performance.now();
   await world.zones.get('lobby').load(world.ctx);
+  // baked GI replaces the window portals and the hemisphere fill (see lighting/gi.js)
+  const withGI = async (z, roots = []) => {
+    if (!useGI) return null;
+    const t1 = performance.now();
+    const gi = await loadZoneGI(z.id, tod.name);
+    if (!gi) return null;
+    const r = applyZoneGI(z, gi, roots);
+    L.timings['gi:' + z.id] = +(performance.now() - t1).toFixed(1);
+    (L.gi = L.gi || {})[z.id] = { matched: r.matched, expected: r.expected, split: r.split };
+    if (r.matched < r.expected) console.warn(`GI ${z.id}: ${r.matched}/${r.expected} lightmapped meshes matched`);
+    for (const p of lights.portals) p.visible = false;
+    lights.hemi.visible = false;
+    return r;
+  };
+  await withGI(world.zones.get('lobby'));
   prepareZone(world, world.zones.get('lobby'));
   T('lobby', t0);
   msg('exterior');
@@ -110,7 +127,8 @@ async function init() {
   t0 = performance.now();
   renderer.shadowMap.needsUpdate = true;
   world.updateVisibility(camera);
-  captureProbe(world, world.zones.get('lobby'), { position: new THREE.Vector3(0, 2.6, 3), size: hi ? 256 : 128, passes: 2, intensity: 0.55, asSceneEnv: true });
+  // with baked GI the probe only supplies glossy reflections: its captured radiance is used as is
+  captureProbe(world, world.zones.get('lobby'), { position: new THREE.Vector3(0, 2.6, 3), size: hi ? 256 : 128, passes: 2, intensity: world.zones.get('lobby').gi ? 1.0 : 0.55, asSceneEnv: true });
   renderer.shadowMap.needsUpdate = true;
   T('probe:lobby', t0);
 
@@ -118,8 +136,9 @@ async function init() {
     await z.load(world.ctx);
     for (const d of z.pendingDoors || []) world.addDoor(d.door, d.zone || z.id);
     z.pendingDoors = [];
+    await withGI(z, (z.doors || []).map((d) => d.object));
     prepareZone(world, z);
-    if (z.probePoint) captureProbe(world, z, { position: z.probePoint, size: hi ? 256 : 128, passes: 2, intensity: z.probeIntensity || 0.55 });
+    if (z.probePoint) captureProbe(world, z, { position: z.probePoint, size: hi ? 256 : 128, passes: 2, intensity: z.gi ? 1.0 : (z.probeIntensity || 0.55) });
   };
   // the other zones load after the first frame so the lobby appears quickly
   const loadRest = async () => {
