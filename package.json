@@ -1,0 +1,23 @@
+{
+  "name": "grand-hotel-lobby",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "dev": "vite --port 5173",
+    "build": "vite build",
+    "fetch-assets": "python3 scripts/fetch_polyhaven.py",
+    "shots": "node scripts/shoot.mjs docs/shots ref overview stair desk lounge chandelier gallery flowers painting back closeChair",
+    "walktest": "node scripts/walktest.mjs docs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "playwright": "1.57",
+    "three": "^0.187.0",
+    "vite": "^8.4.2"
+  },
+  "private": true
+}

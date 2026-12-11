@@ -1,0 +1,18 @@
+import { chromium } from 'playwright';
+const browser = await chromium.launch({ executablePath: process.env.HOME + '/Library/Caches/ms-playwright/chromium-1255/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing', args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
+const page = await browser.newPage({ viewport: { width: 1672, height: 941 } });
+await page.goto(`http://localhost:5173/?shot=1&q=${process.argv[2] || 'high'}&pr=1`);
+await page.waitForFunction(() => window.__lobby && (window.__lobby.ready || window.__lobby.error), null, { timeout: 300000 });
+const fps = async () => { await page.waitForTimeout(2500); return page.evaluate(() => window.__lobby.stats.fps.toFixed(1)); };
+const ev = (f) => page.evaluate(f);
+console.log('lights', await ev(() => { let n = {}; window.__lobby.scene.traverse((o) => { if (o.isLight) n[o.type] = (n[o.type] || 0) + 1; }); return JSON.stringify(n); }));
+console.log('base', await fps());
+await ev(() => { window.__lobby.post.gtao && (window.__lobby.post.gtao.enabled = false); });
+console.log('no gtao', await fps());
+await ev(() => { window.__lobby.scene.traverse((o) => { if (o.isPointLight) o.visible = false; }); });
+console.log('no point lights', await fps());
+await ev(() => { window.__lobby.scene.traverse((o) => { if (o.isRectAreaLight) o.visible = false; }); });
+console.log('no rect', await fps());
+await ev(() => { window.__lobby.scene.traverse((o) => { if (o.isMesh && o.material && o.material.transmission > 0) o.visible = false; }); });
+console.log('no transmission', await fps());
+await browser.close();
