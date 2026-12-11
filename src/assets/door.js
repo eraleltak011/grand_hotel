@@ -188,18 +188,20 @@ export class Door {
   }
 
   /** Static frame + casings + threshold, added to a Batcher in world space. */
-  static frameParts(b, M, frame, { width = 0.9, height = 2.1, wallT = 0.15, casing = true, faces = [1, -1], threshold = true, casingMat } = {}) {
+  static frameParts(b, M, frame, { width = 0.9, height = 2.1, wallT = 0.15, casing = true, faces = [1, -1], threshold = true, casingMat, jambs = true } = {}) {
     const W = width, H = height;
     const at = (...a) => frame.clone().multiply(mat(...a));
     const jm = M.woodDark;
     // jamb linings
-    b.add(box(0.03, H, wallT, { bevel: 0, uvScale: 1.4, grain: 'y' }), jm, at(-W / 2 - 0.015, H / 2, -wallT / 2));
-    b.add(box(0.03, H, wallT, { bevel: 0, uvScale: 1.4, grain: 'y' }), jm, at(W / 2 + 0.015, H / 2, -wallT / 2));
-    b.add(box(W + 0.06, 0.03, wallT, { bevel: 0, uvScale: 1.4 }), jm, at(0, H + 0.015, -wallT / 2));
-    // door stops
-    b.add(box(0.015, H, 0.035, { bevel: 0.002 }), jm, at(-W / 2 + 0.0075, H / 2, -wallT / 2));
-    b.add(box(0.015, H, 0.035, { bevel: 0.002 }), jm, at(W / 2 - 0.0075, H / 2, -wallT / 2));
-    b.add(box(W, 0.015, 0.035, { bevel: 0.002 }), jm, at(0, H - 0.0075, -wallT / 2));
+    if (jambs) b.add(box(0.03, H, wallT, { bevel: 0, uvScale: 1.4, grain: 'y' }), jm, at(-W / 2 - 0.015, H / 2, -wallT / 2));
+    if (jambs) {
+      b.add(box(0.03, H, wallT, { bevel: 0, uvScale: 1.4, grain: 'y' }), jm, at(W / 2 + 0.015, H / 2, -wallT / 2));
+      b.add(box(W + 0.06, 0.03, wallT, { bevel: 0, uvScale: 1.4 }), jm, at(0, H + 0.015, -wallT / 2));
+      // door stops
+      b.add(box(0.015, H, 0.035, { bevel: 0.002 }), jm, at(-W / 2 + 0.0075, H / 2, -wallT / 2));
+      b.add(box(0.015, H, 0.035, { bevel: 0.002 }), jm, at(W / 2 - 0.0075, H / 2, -wallT / 2));
+      b.add(box(W, 0.015, 0.035, { bevel: 0.002 }), jm, at(0, H - 0.0075, -wallT / 2));
+    }
     if (threshold) b.add(box(W + 0.06, 0.012, wallT + 0.02, { bevel: 0.004 }), M.marbleTop || M.stepMarble, at(0, 0.006, -wallT / 2));
     if (!casing) return;
     const cw = 0.09;
@@ -212,6 +214,27 @@ export class Door {
     }
   }
 
+  /**
+   * Bake a door that never moves (locked rooms not yet built) into a static batch: its meshes are
+   * merged into the batcher and only an invisible pick box remains (so it can still say "locked").
+   */
+  bakeStatic(batcher) {
+    this.object.updateMatrixWorld(true);
+    const keep = [];
+    this.object.traverse((o) => { if (o.isMesh) keep.push(o); });
+    for (const o of keep) {
+      if (o.material.userData.zoneOwned && o.material.map && o.material.map.isCanvasTexture) continue; // number plates stay separate
+      batcher.add(o.geometry.clone(), o.material, o.matrixWorld.clone());
+      o.parent.remove(o);
+    }
+    const pick = new THREE.Mesh(new THREE.BoxGeometry(this.W, this.H, this.T + 0.04), new THREE.MeshBasicMaterial());
+    pick.visible = false; // raycast only (never drawn, never in the depth prepass)
+    this.leaf.add(pick);
+    this.pickable = pick;
+    this.static = true;
+    return this;
+  }
+
   toggle() {
     if (this.locked) { this.rattle = 0.35; return false; }
     this.target = this.target > 0.5 ? 0 : 1;
@@ -219,6 +242,7 @@ export class Door {
   }
 
   update(dt) {
+    if (this.static) return false;
     let moving = false;
     if (this.rattle > 0) {
       this.rattle = Math.max(0, this.rattle - dt);
@@ -232,7 +256,7 @@ export class Door {
       moving = true;
     }
     const e = this.openness * this.openness * (3 - 2 * this.openness);
-    this.pivot.rotation.y = -this.hinge * this.swing * e * this.maxAngle;
+    this.pivot.rotation.y = this.hinge * this.swing * e * this.maxAngle;
     return moving;
   }
 

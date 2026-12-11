@@ -133,19 +133,27 @@ export class ExteriorZone extends Zone {
     const byV = variants.map(() => []);
     for (const s of spots) byV[Math.floor(R() * nV)].push(s);
     const col = new THREE.Color();
+    // spatial chunks (8 sectors around the hotel x 2 distance rings) so frustum culling can drop the
+    // woods behind the camera instead of drawing every instance every frame
+    const chunkOf = ([x, , z]) => {
+      const a = Math.atan2(z + 10, x), d = Math.hypot(x, z + 10);
+      return Math.floor(((a + Math.PI) / (Math.PI * 2)) * 8) % 8 + (d > 70 ? 8 : 0);
+    };
     variants.forEach((v, vi) => {
-      const list = byV[vi];
-      if (!list.length) return;
-      const ib = new THREE.InstancedMesh(v.bark, barkM, list.length);
-      const it = new THREE.InstancedMesh(v.tuft, tuftM, list.length);
-      list.forEach(([x, y, z], i) => {
-        const s = rr(0.8, 1.25);
-        const m = mat(x, y - GY - 0.15, z, 0, rr(0, 6.28), 0, s, s * rr(0.9, 1.15), s);
-        ib.setMatrixAt(i, m); it.setMatrixAt(i, m);
-        it.setColorAt(i, col.setRGB(rr(0.05, 0.075), rr(0.12, 0.17), rr(0.05, 0.07)));
-      });
-      it.customDepthMaterial = M.pineTuft.userData.depth;
-      for (const m of [ib, it]) { m.castShadow = false; m.receiveShadow = false; m.computeBoundingSphere(); this.group.add(m); }
+      const chunks = new Map();
+      for (const sp of byV[vi]) { const k = chunkOf(sp); if (!chunks.has(k)) chunks.set(k, []); chunks.get(k).push(sp); }
+      for (const list of chunks.values()) {
+        const ib = new THREE.InstancedMesh(v.bark, barkM, list.length);
+        const it = new THREE.InstancedMesh(v.tuft, tuftM, list.length);
+        list.forEach(([x, y, z], i) => {
+          const s = rr(0.8, 1.25);
+          const m = mat(x, y - GY - 0.15, z, 0, rr(0, 6.28), 0, s, s * rr(0.9, 1.15), s);
+          ib.setMatrixAt(i, m); it.setMatrixAt(i, m);
+          it.setColorAt(i, col.setRGB(rr(0.05, 0.075), rr(0.12, 0.17), rr(0.05, 0.07)));
+        });
+        it.customDepthMaterial = M.pineTuft.userData.depth;
+        for (const m of [ib, it]) { m.castShadow = false; m.receiveShadow = false; m.computeBoundingSphere(); m.name = 'woods'; this.group.add(m); }
+      }
     });
   }
 

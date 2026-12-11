@@ -6,9 +6,10 @@
   "scripts": {
     "dev": "vite --port 5173",
     "build": "vite build",
-    "fetch-assets": "python3 scripts/fetch_polyhaven.py",
+    "fetch-assets": "python3 scripts/fetch_polyhaven.py && python3 scripts/fetch_models.py && (/Applications/Blender.app/Contents/MacOS/Blender -b -P scripts/blender/decimate_models.py || echo 'Blender not found: coastal rocks / tea set / plant GLBs are skipped')",
     "shots": "node scripts/shoot.mjs docs/shots ref overview stair desk lounge chandelier gallery flowers painting back closeChair",
-    "walktest": "node scripts/walktest.mjs docs"
+    "walktest": "node scripts/walktest.mjs docs",
+    "plans": "node scripts/plan-svg.mjs"
   },
   "keywords": [],
   "author": "",

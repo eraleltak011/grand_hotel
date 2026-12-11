@@ -5,4 +5,5 @@ public/tex/
 public/hdri/
 .DS_Store
 *.log
-public/models/
+public/models/*
+!public/models/baked/

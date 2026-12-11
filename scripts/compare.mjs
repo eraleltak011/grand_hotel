@@ -14,22 +14,7 @@ const base = opt.url || 'http://localhost:5173/';
 const out = path.join('docs/compare', label + (q === 'low' ? '_low' : ''));
 fs.mkdirSync(out, { recursive: true });
 
-// World coordinates: lobby x∈[-13.5,14] z∈[-14,12], gallery floor y=5.4 (see docs/PLAN.md).
-export const SHOTS = {
-  lobby_wide: { pos: [-3.1, 1.62, 11.0], target: [1.6, 4.3, -9.0], fov: 58 },
-  lounge: { pos: [-9.6, 1.5, 0.3], target: [-11.6, 0.7, 4.6], fov: 55 },
-  front_desk: { pos: [6.2, 1.65, 5.6], target: [11.5, 1.2, 1.2], fov: 52 },
-  chandelier: { pos: [-3.5, 6.6, 4.2], target: [0, 8.4, -0.75], fov: 50 },
-  wood_marble: { pos: [-6.7, 1.05, 3.7], target: [-8.0, 0.75, 2.2], fov: 50 },
-  sofa_close: { pos: [-5.6, 1.15, 9.3], target: [-7.0, 0.6, 7.6], fov: 45 },
-  gallery: { pos: [-10.8, 7.0, 9.5], target: [-8.5, 6.0, -4], fov: 60 },
-  // new spaces (phase 2) — skipped automatically when the world has no such zone
-  corridor: { pos: [9.6, 7.0, -15.2], target: [9.6, 6.6, -40], fov: 60, zone: 'corridor2f' },
-  room_entry: { pos: [12.9, 7.0, -27.8], target: [18.0, 6.4, -27.8], fov: 64, zone: 'room201' },
-  room_bed: { pos: [13.6, 6.55, -30.3], target: [18.0, 6.0, -26.6], fov: 60, zone: 'room201' },
-  bathroom: { pos: [12.4, 7.0, -29.6], target: [11.6, 6.3, -31.5], fov: 70, zone: 'room201' },
-  room_sea: { pos: [15.5, 7.0, -27.8], target: [26, 6.2, -27.8], fov: 60, zone: 'room201' },
-};
+import { SHOTS } from './compare-shots.mjs';
 
 const browser = await chromium.launch({
   executablePath: process.env.HOME + '/Library/Caches/ms-playwright/chromium-1255/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing',
@@ -46,12 +31,25 @@ const startup = (Date.now() - t0) / 1000;
 await page.addStyleTag({ content: '#ui,#hint,#stats,#doorhint,#reticle,#loading{display:none!important}' });
 
 const only = opt.only ? opt.only.split(',') : Object.keys(SHOTS);
+// warm-up: visit every camera once so shader compilation / texture upload / zone streaming are not
+// billed to whichever shot happens to come first
+for (const name of only) {
+  const s = SHOTS[name];
+  await page.evaluate(([s]) => {
+    const L = window.__lobby;
+    if (s.zone && !(L.world && L.world.zones && L.world.zones.get && L.world.zones.get(s.zone))) return;
+    if (L.teleport) L.teleport(s.pos, s.target, s.fov); else { L.rig.setMode('ref'); L.camera.position.set(...s.pos); L.camera.lookAt(...s.target); }
+    const frame = L.renderFrame || (() => { if (L.reflection) L.reflection.update(L.camera); L.post.composer.render(0.016); });
+    for (let i = 0; i < 12; i++) frame();
+  }, [s]);
+}
 const metrics = { label, quality: q, resolution: [W, H], startup_s: startup, shots: {} };
 for (const name of only) {
   const s = SHOTS[name];
   const ok = await page.evaluate(async ([s]) => {
     const L = window.__lobby;
     if (s.zone && !(L.world && L.world.zones && L.world.zones.get && L.world.zones.get(s.zone))) return false;
+    if (L.world && L.world.doors) for (const d of L.world.doors) if (d.portalId) { const o = d.portalId === s.open ? 1 : 0; d.target = o; d.openness = o; d.update(0); }
     if (L.teleport) await L.teleport(s.pos, s.target, s.fov);
     else {
       L.rig.setMode('ref');

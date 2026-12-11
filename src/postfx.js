@@ -81,7 +81,9 @@ export function createComposer(renderer, scene, camera, quality) {
     gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 });
     composer.addPass(gtao);
   }
-  const bloom = new UnrealBloomPass(new THREE.Vector2(size.x / 2, size.y / 2), 0.13, 0.3, 2.4);
+  // bloom only for genuinely bright sources (lamp bulbs, the sun disc): a high threshold keeps a
+  // sunlit window from veiling the whole room
+  const bloom = new UnrealBloomPass(new THREE.Vector2(size.x / 2, size.y / 2), 0.1, 0.3, 4.0);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
   const grade = new ShaderPass(GradeShader);

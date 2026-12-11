@@ -63,9 +63,15 @@ export class World {
   addDoor(door, zoneId) {
     this.doors.push(door);
     const z = this.zones.get(zoneId);
-    z.dynamic.add(door.object);
     z.doors.push(door);
-    if (door.portalId) { const p = this.portals.find((q) => q.id === door.portalId); if (p) p.door = door; }
+    const p = door.portalId ? this.portals.find((q) => q.id === door.portalId) : null;
+    if (p) {
+      // a portal door belongs to both spaces: drawn whenever either side is visible
+      p.door = door;
+      door.zones = [p.a, p.b];
+      if (!this.doorGroup) { this.doorGroup = new THREE.Group(); this.doorGroup.name = 'portal-doors'; this.scene.add(this.doorGroup); }
+      this.doorGroup.add(door.object);
+    } else z.dynamic.add(door.object);
   }
 
   // ------------------------------------------------------------ streaming
@@ -162,7 +168,10 @@ export class World {
     _m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     _frustum.setFromProjectionMatrix(_m);
     const cam = camera.position;
-    const start = this.zoneAt(cam) || this.current;
+    // inside a zone -> flood from it; in a doorway / wall thickness (just outside the last zone) -> keep
+    // the last zone; genuinely outside every building zone -> show everything that is loaded
+    let start = this.zoneAt(cam);
+    if (!start && this.current && this.current.bounds.distanceToPoint(cam) < 1.0) start = this.current;
     this.current = start;
     const vis = new Set();
     for (const z of this.outdoor) vis.add(z.id);
@@ -197,6 +206,7 @@ export class World {
       if (z.group.visible !== v) { z.group.visible = v; changed = true; }
       z.visible = v;
     }
+    for (const d of this.doors) if (d.zones) d.object.visible = d.zones.some((id) => vis.has(id) && this.zones.get(id)?.loaded);
     this.visibleSet = vis;
     if (changed) { this._lightKey = ''; for (const cb of this.onVisibilityChange) cb(vis); }
     this._assignLights(cam);

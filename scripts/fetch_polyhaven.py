@@ -8,7 +8,7 @@ TEX = {
   # phase 2: exterior
   'leafy_grass': '2k', 'rock_face': '2k', 'coast_sand_rocks_02': '2k', 'aerial_rocks_02': '2k',
   # phase 2: guest wing
-  'rough_linen': '1k', 'waffle_pique_cotton': '1k', 'velour_velvet': '1k', 'fabric_pattern_07': '1k',
+  'rough_linen': '1k', 'waffle_pique_cotton': '1k', 'velour_velvet': '1k',
   'marble_tiles': '2k', 'long_white_tiles': '1k', 'painted_plaster_wall': '2k', 'herringbone_parquet': '2k',
 }
 MAPS = {'Diffuse': 'diff', 'nor_gl': 'nor', 'arm': 'arm'}

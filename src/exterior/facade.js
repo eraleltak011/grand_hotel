@@ -10,11 +10,11 @@ import { GY } from './terrain.js';
 /** window openings of the wing's west facade, in (u = z, v = y) */
 export function wingWestWindows() {
   const out = [];
-  const floors = [['1F', LEVEL['1F'], 1.0, 2.9], ['2F', LEVEL['2F'], 0.75, 1.75], ['3F', LEVEL['3F'], 0.75, 1.75], ['4F', LEVEL['4F'], 0.75, 1.75]];
+  const floors = [['1F', LEVEL['1F'], 1.0, 2.9], ['2F', LEVEL['2F'], 0.62, 1.95], ['3F', LEVEL['3F'], 0.62, 1.95], ['4F', LEVEL['4F'], 0.62, 1.95]];
   for (const [f, y0, sill, h] of floors) {
     for (let i = 0; i < 6; i++) {
       const zc = -16.6 - i * WING.module;
-      const w = f === '1F' ? 2.6 : 1.8;
+      const w = f === '1F' ? 2.6 : 2.4;
       const room = f === '2F' ? ZONES.find((z) => z.floor === '2F' && z.bounds.z0 < zc && z.bounds.z1 > zc && z.bounds.x1 < -2) : null;
       out.push({ u0: zc - w / 2, u1: zc + w / 2, v0: y0 + sill, v1: y0 + sill + h, floor: f, open: room && room.status === 'built', room: room && room.id });
     }
@@ -116,6 +116,33 @@ export function buildFacades({ group, M, hi }) {
     rg.computeVertexNormals();
     projectUV(rg, 1.2, 'x');
     b.add(rg, M.roofTile, mat(0, top + 0.32, 0));
+  }
+  // ---- the lobby block seen from outside: eave cornice with brackets and a full hipped tile roof
+  //      (its walls are the lobby's own 0.5 m wall cores; x -14..14.5, z -14.5..12.5, eaves at 12.3)
+  {
+    const ov = 1.0, ey = 12.3;
+    const x0 = -14 - ov, x1 = 14.5 + ov, z0 = -14.5 - 0.2, z1 = 12.5 + ov;
+    b.add(box(x1 - x0, 0.42, z1 - z0, { bevel: 0.03, uvScale: 2 }), stucco, mat((x0 + x1) / 2, ey + 0.21, (z0 + z1) / 2));
+    b.add(box(x1 - x0 + 0.1, 0.12, z1 - z0 + 0.1, { bevel: 0.03, uvScale: 2 }), M.stone, mat((x0 + x1) / 2, ey + 0.46, (z0 + z1) / 2));
+    for (let z = z0 + 0.8; z < 12.5; z += 1.4) b.add(box(ov - 0.1, 0.26, 0.14, { bevel: 0.012 }), M.woodDark, mat(-14 - (ov - 0.1) / 2, ey - 0.12, z));
+    for (let x = -13.6; x < 14.5; x += 1.4) b.add(box(0.14, 0.26, ov - 0.1, { bevel: 0.012 }), M.woodDark, mat(x, ey - 0.12, 12.5 + (ov - 0.1) / 2));
+    const rh = 6.0, ry = ey + 0.52;
+    const v = [[x0, 0, z0], [x1, 0, z0], [x1, 0, z1], [x0, 0, z1], [x0 + (z1 - z0) / 2 * 0.62, rh, (z0 + z1) / 2], [x1 - (z1 - z0) / 2 * 0.62, rh, (z0 + z1) / 2]];
+    const tri = [[0, 4, 1], [1, 4, 5], [1, 5, 2], [2, 5, 4], [2, 4, 3], [3, 4, 0]];
+    const pos = [];
+    for (const tr of tri) for (const k of tr) pos.push(...v[k]);
+    const rg = new THREE.BufferGeometry();
+    rg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    rg.computeVertexNormals();
+    // keep normals pointing up/out whatever the winding above
+    const nrm = rg.attributes.normal;
+    let flip = 0; for (let i = 0; i < nrm.count; i++) flip += nrm.getY(i);
+    if (flip < 0) { for (let i = 0; i < pos.length; i += 9) { for (let k = 0; k < 3; k++) { const t = pos[i + 3 + k]; pos[i + 3 + k] = pos[i + 6 + k]; pos[i + 6 + k] = t; } } rg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); rg.computeVertexNormals(); }
+    projectUV(rg, 1.2, 'x');
+    b.add(rg, M.roofTile, mat(0, ry, 0));
+    // ridge ornaments (shachi-like finials kept abstract) and a cupola vent
+    for (const k of [4, 5]) b.add(box(0.5, 0.7, 0.5, { bevel: 0.08 }), M.roofTile, mat(v[k][0], ry + rh + 0.3, v[k][2]));
+    b.add(box(v[5][0] - v[4][0], 0.28, 0.5, { bevel: 0.06 }), M.roofTile, mat((v[4][0] + v[5][0]) / 2, ry + rh + 0.1, v[4][2]));
   }
   b.build(group, { name: 'facades' });
 }

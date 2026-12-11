@@ -69,20 +69,21 @@ export const ZONES = [
 // spanning u0..u1 along the other horizontal axis. door: true -> an openable door leaf.
 export const PORTALS = [
   { id: 'gallery-corridor', a: 'lobby', b: 'corridor2f', rect: { axis: 'z', at: -14.25, u0: -2.2, u1: 0.2, y0: 5.4, y1: 7.95 }, arch: true },
-  { id: 'corridor-201', a: 'corridor2f', b: 'room201', rect: { axis: 'x', at: -2.275, u0: -18.15, u1: -17.2, y0: 5.4, y1: 7.5 }, door: { number: '201', hinge: 'u1', swing: 'b' } },
+  { id: 'corridor-201', a: 'corridor2f', b: 'room201', rect: { axis: 'x', at: -2.275, u0: -17.7, u1: -16.8, y0: 5.4, y1: 7.5 }, door: { number: '201', hinge: 'u1', swing: 'b' } },
   { id: 'lobby-terrace', a: 'lobby', b: 'terrace', rect: { axis: 'x', at: -13.5, u0: -1.0, u1: 1.0, y0: 0, y1: 3.2 }, reserved: true },
   // reserved connection points (kept clear in the built geometry)
   { id: 'lobby-dining-1', a: 'lobby', b: 'dining', rect: { axis: 'z', at: -14.25, u0: -6.6, u1: -4.6, y0: 0, y1: 3.0 }, reserved: true },
   { id: 'lobby-dining-2', a: 'lobby', b: 'dining', rect: { axis: 'z', at: -14.25, u0: -1.0, u1: 1.0, y0: 0, y1: 3.0 }, reserved: true },
   { id: 'lobby-elevator', a: 'lobby', b: 'elevator1f', rect: { axis: 'z', at: -14.25, u0: 9.6, u1: 11.2, y0: 0, y1: 2.6 }, reserved: true },
   { id: 'lobby-entrance', a: 'lobby', b: 'entrance', rect: { axis: 'z', at: 12.25, u0: -1.2, u1: 1.2, y0: 0, y1: 3.2 }, reserved: true },
-  ...[202, 204, 206, 208].map((n, i) => ({
-    id: 'corridor-' + n, a: 'corridor2f', b: i === 0 ? 'backyard2f' : 'suite2f', reserved: true,
-    rect: { axis: 'x', at: 0.275, u0: -18.15 - i * 2 * WING.module, u1: -17.2 - i * 2 * WING.module, y0: 5.4, y1: 7.5 },
+  // east side: 202 linen/pantry (staff), 204 suite, 206 emergency stair
+  ...[['202', 'backyard2f'], ['204', 'suite2f'], ['206', 'stair-n']].map(([n, b], i) => ({
+    id: 'corridor-' + n, a: 'corridor2f', b, reserved: true,
+    rect: { axis: 'x', at: 0.275, u0: -17.7 - i * 2 * WING.module, u1: -16.8 - i * 2 * WING.module, y0: 5.4, y1: 7.5 },
   })),
-  ...[203, 205, 207, 209].map((n, i) => ({
+  ...[203, 205, 207, 209, 211].map((n, i) => ({
     id: 'corridor-' + n, a: 'corridor2f', b: 'room' + n, reserved: true,
-    rect: { axis: 'x', at: -2.275, u0: -18.15 - (i + 1) * WING.module, u1: -17.2 - (i + 1) * WING.module, y0: 5.4, y1: 7.5 },
+    rect: { axis: 'x', at: -2.275, u0: -17.7 - (i + 1) * WING.module, u1: -16.8 - (i + 1) * WING.module, y0: 5.4, y1: 7.5 },
   })),
   { id: 'corridor-north', a: 'corridor2f', b: 'future-wing', rect: { axis: 'z', at: -40, u0: -2.2, u1: 0.2, y0: 5.4, y1: 7.95 }, reserved: true },
 ];

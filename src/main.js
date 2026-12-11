@@ -46,13 +46,15 @@ const lazy = {
 /** Prepare a freshly loaded zone: depth materials, shadow flags, glow pool. */
 function prepareZone(world, z) {
   const mats = new Set();
-  z.group.traverse((o) => {
+  const visit = (o) => {
     if (!o.isMesh || !o.material) return;
     const ud = o.material.userData || {};
     if (ud.depth) o.customDepthMaterial = ud.depth;
     if (ud.castShadow === false) o.castShadow = false;
     for (const m of [].concat(o.material)) if (m.isMeshStandardMaterial && m.metalness < 0.5 && !m.transparent && !m.userData.noGlow) mats.add(m);
-  });
+  };
+  z.group.traverse(visit);
+  for (const d of z.doors || []) d.object.traverse(visit);
   applyGlow([...mats], world.glowUniforms);
   renderer.shadowMap.needsUpdate = true;
 }
@@ -114,9 +116,9 @@ async function init() {
 
   const loadZone = async (z) => {
     await z.load(world.ctx);
-    prepareZone(world, z);
     for (const d of z.pendingDoors || []) world.addDoor(d.door, d.zone || z.id);
     z.pendingDoors = [];
+    prepareZone(world, z);
     if (z.probePoint) captureProbe(world, z, { position: z.probePoint, size: hi ? 256 : 128, passes: 2, intensity: z.probeIntensity || 0.55 });
   };
   // the other zones load after the first frame so the lobby appears quickly

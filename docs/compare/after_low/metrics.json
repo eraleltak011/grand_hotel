@@ -1,0 +1,104 @@
+{
+  "label": "after",
+  "quality": "low",
+  "resolution": [
+    1600,
+    900
+  ],
+  "startup_s": 5.107,
+  "shots": {
+    "lobby_wide": {
+      "ms": 27.8,
+      "calls": 396,
+      "tris": 9920439
+    },
+    "lounge": {
+      "ms": 20.4,
+      "calls": 191,
+      "tris": 8103483
+    },
+    "front_desk": {
+      "ms": 20.7,
+      "calls": 237,
+      "tris": 8117387
+    },
+    "chandelier": {
+      "ms": 27.3,
+      "calls": 334,
+      "tris": 9418465
+    },
+    "wood_marble": {
+      "ms": 19.3,
+      "calls": 221,
+      "tris": 8365711
+    },
+    "sofa_close": {
+      "ms": 19.5,
+      "calls": 219,
+      "tris": 8444913
+    },
+    "gallery": {
+      "ms": 24.9,
+      "calls": 373,
+      "tris": 9770493
+    },
+    "corridor": {
+      "ms": 10.3,
+      "calls": 191,
+      "tris": 2177227
+    },
+    "room_entry": {
+      "ms": 21.8,
+      "calls": 440,
+      "tris": 9689965
+    },
+    "room_bed": {
+      "ms": 11,
+      "calls": 253,
+      "tris": 2447621
+    },
+    "bathroom": {
+      "ms": 11.6,
+      "calls": 253,
+      "tris": 3092339
+    },
+    "room_sea": {
+      "ms": 11.4,
+      "calls": 190,
+      "tris": 2942707
+    },
+    "window_sea": {
+      "ms": 12.6,
+      "calls": 143,
+      "tris": 2711939
+    },
+    "terrace_sea": {
+      "ms": 15.7,
+      "calls": 145,
+      "tris": 5395217
+    },
+    "aerial": {
+      "ms": 28.1,
+      "calls": 606,
+      "tris": 10569835
+    }
+  },
+  "memory": {
+    "meshes": 345,
+    "loaded_tris": 5973315,
+    "geometry_MB": 388.5,
+    "textures_MB": 1186.1,
+    "gl": {
+      "geometries": 261,
+      "textures": 154
+    }
+  },
+  "zoneSwitch": {
+    "zone": "room201",
+    "loadMs": 142.1,
+    "buildMs": 110.1
+  },
+  "console": [
+    "error: Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ]
+}

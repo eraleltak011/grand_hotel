@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="336" viewBox="0 0 840 336" font-family="Hiragino Sans, sans-serif"><rect width="840" height="336" fill="#fbf8f2"/>
+<rect x="156.0" y="96.0" width="318" height="144" fill="#d9c49a" stroke="#5a4630"/>
+<text x="300.0" y="204.0" font-size="11">大ロビー（吹抜 12m）</text>
+<rect x="474.0" y="45.6" width="306" height="194.39999999999998" fill="#e8e8e8" stroke="#5a4630" stroke-dasharray="6 4"/>
+<line x1="0" y1="294.0" x2="840" y2="294.0" stroke="#bbb" stroke-dasharray="3 3"/>
+<text x="4" y="291" font-size="10" fill="#555">B1 -4.5m</text>
+<line x1="0" y1="240.0" x2="840" y2="240.0" stroke="#bbb" stroke-dasharray="3 3"/>
+<text x="4" y="237" font-size="10" fill="#555">1F 0m</text>
+<line x1="0" y1="175.2" x2="840" y2="175.2" stroke="#bbb" stroke-dasharray="3 3"/>
+<text x="4" y="172.2" font-size="10" fill="#555">2F 5.4m</text>
+<line x1="0" y1="132.0" x2="840" y2="132.0" stroke="#bbb" stroke-dasharray="3 3"/>
+<text x="4" y="129" font-size="10" fill="#555">3F 9m</text>
+<line x1="0" y1="88.8" x2="840" y2="88.8" stroke="#bbb" stroke-dasharray="3 3"/>
+<text x="4" y="85.8" font-size="10" fill="#555">4F 12.6m</text>
+<line x1="0" y1="45.6" x2="840" y2="45.6" stroke="#bbb" stroke-dasharray="3 3"/>
+<text x="4" y="42.6" font-size="10" fill="#555">roof 16.2m</text>
+<rect x="474.0" y="144.6" width="306" height="30.599999999999998" fill="#d9c49a" stroke="#5a4630" stroke-width="2"/>
+<text x="600.0" y="163.2" font-size="11">2F 客室廊下（実装済 CH 2.55）</text>
+<line x1="471.0" y1="175.2" x2="471.0" y2="144.6" stroke="#b0322a" stroke-width="5"/>
+<text x="475" y="140.4" font-size="9" fill="#b0322a">アーチ portal</text>
+<text x="660.0" y="110.4" font-size="10" fill="#777">3F 和室フロア（予約）</text>
+<text x="660.0" y="67.2" font-size="10" fill="#777">4F 上層客室（予約）</text>
+<text x="660.0" y="211.2" font-size="10" fill="#777">1F ダイニング/厨房（予約）</text>
+<text x="8" y="328" font-size="10" fill="#555">南北断面 x = -1（廊下中心）　S ← → N　崖上 GL ≈ -0.3 m、海面 -38 m（図外）</text></svg>
