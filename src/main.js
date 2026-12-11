@@ -152,7 +152,19 @@ async function init() {
   };
 
   const rig = new CameraRig(camera, renderer.domElement, world);
-  const post = createComposer(renderer, scene, camera, quality);
+  const post = createComposer(renderer, scene, camera, quality, { aa: params.get('aa') || 'smaa' });
+  // resolution scale (dynamic resolution below); the canvas keeps its CSS size
+  L.setPR = (pr) => {
+    renderer.setPixelRatio(pr);
+    post.composer.setPixelRatio(pr);
+    if (L.reflection) { const s = renderer.getDrawingBufferSize(new THREE.Vector2()); L.reflection.setSize(s.x, s.y); }
+  };
+  // Dynamic resolution: keep >= 30 fps by scaling the render resolution (not the effects).
+  // Frame time from rAF deltas, averaged over 1 s; down when slower than ~29 fps, up when the
+  // display rate (60 Hz) is reached with headroom. Off in shot/measurement mode or with ?drs=0.
+  const drs = { on: !params.has('shot') && !params.has('pr') && params.get('drs') !== '0', max: renderer.getPixelRatio(), pr: renderer.getPixelRatio(), acc: 0, n: 0, t: 0 };
+  drs.min = Math.max(0.5, drs.max * 0.5);
+  L.drs = drs;
   L.rig = rig;
   L.post = post;
   L.setView = (n) => { rig.setMode('ref'); rig.setView(n); };
@@ -221,7 +233,21 @@ async function init() {
   const statsEl = document.getElementById('stats');
   const lobby = world.zones.get('lobby');
   renderer.setAnimationLoop(() => {
-    const dt = Math.min(clock.getDelta(), 0.05);
+    const rawDt = clock.getDelta();
+    const dt = Math.min(rawDt, 0.05);
+    if (drs.on && L.ready && rawDt < 0.25) {
+      drs.acc += rawDt; drs.n++;
+      const now = performance.now();
+      if (now - drs.t > 1000 && drs.n > 10) {
+        const ft = (drs.acc / drs.n) * 1000;
+        let p = drs.pr;
+        if (ft > 34.5) p = Math.max(drs.min, p * Math.max(0.8, Math.sqrt(31 / ft)));
+        else if (ft < 20) p = Math.min(drs.max, p * 1.1);
+        p = Math.round(p * 20) / 20;
+        if (p !== drs.pr) { drs.pr = p; L.setPR(p); }
+        drs.ft = ft; drs.acc = 0; drs.n = 0; drs.t = now;
+      }
+    }
     const t1 = performance.now();
     rig.update(dt);
     world.update(dt, camera);
@@ -242,7 +268,7 @@ async function init() {
     if (now - stats.t0 > 1000) {
       stats.fps = (stats.frames * 1000) / (now - stats.t0); stats.frames = 0; stats.t0 = now;
       const info = renderer.info;
-      statsEl.textContent = `${stats.fps.toFixed(0)} fps  ${quality}\ncalls ${info.render.calls}  tris ${(info.render.triangles / 1e6).toFixed(2)}M\ngeo ${info.memory.geometries}  tex ${info.memory.textures}\nzone ${world.current ? world.current.id : '-'}  vis ${[...world.visibleSet].join(',')}`;
+      statsEl.textContent = `${stats.fps.toFixed(0)} fps  ${quality}  res x${renderer.getPixelRatio().toFixed(2)}${drs.on ? ' (auto)' : ''}\ncalls ${info.render.calls}  tris ${(info.render.triangles / 1e6).toFixed(2)}M\ngeo ${info.memory.geometries}  tex ${info.memory.textures}\nzone ${world.current ? world.current.id : '-'}  vis ${[...world.visibleSet].join(',')}`;
     }
     if (frame === 3) {
       L.timings.firstFrame = +(performance.now() - L.t0).toFixed(1);

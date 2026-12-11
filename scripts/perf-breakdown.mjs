@@ -8,7 +8,7 @@ const browser = await chromium.launch({
   args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'],
 });
 const page = await browser.newPage({ viewport: { width: +w, height: +h } });
-await page.goto(`http://localhost:5173/?shot=1&q=${q}&pr=1`);
+await page.goto(`http://localhost:5173/?shot=1&q=${q}&pr=${process.env.PR || 1}`);
 await page.waitForFunction(() => window.__lobby && (window.__lobby.ready || window.__lobby.error), null, { timeout: 300000 });
 const s = SHOTS[shot];
 await page.evaluate(([s]) => window.__lobby.teleport(s.pos, s.target, s.fov), [s]);
@@ -33,6 +33,11 @@ const toggles = {
   'no shadow maps': ['L.renderer.shadowMap.enabled = false;', 'L.renderer.shadowMap.enabled = true;'],
   'no GTAO': ['L.post.gtao && (L.post.gtao.enabled = false);', 'L.post.gtao && (L.post.gtao.enabled = true);'],
   'no bloom': ['L.post.bloom.enabled = false;', 'L.post.bloom.enabled = true;'],
+  'no depth prepass': ['L.__rp = L.post.renderPass.render; L.post.renderPass.render = function (r, w, rb) { r.setRenderTarget(this.renderToScreen ? null : rb); r.setClearColor(0, 0); r.clear(); r.render(this.scene, this.camera); };', 'L.post.renderPass.render = L.__rp;'],
+  'MSAA 4 -> 0': ['for (const t of [L.post.composer.renderTarget1, L.post.composer.renderTarget2]) { t.__s = t.samples; t.samples = 0; t.dispose(); }', 'for (const t of [L.post.composer.renderTarget1, L.post.composer.renderTarget2]) { t.samples = t.__s; t.dispose(); }'],
+  'GTAO samples 16 -> 8, denoise 16 -> 8': ['L.post.gtao && (L.post.gtao.updateGtaoMaterial({ samples: 8 }), L.post.gtao.updatePdMaterial({ samples: 8 }));', 'L.post.gtao && (L.post.gtao.updateGtaoMaterial({ samples: 16 }), L.post.gtao.updatePdMaterial({ samples: 16 }));'],
+  'no glow pool (40 spots)': ['L.__g = L.world.glowUniforms.uGlowR2.value; L.world.glowUniforms.uGlowR2.value = 0.0001;', 'L.world.glowUniforms.uGlowR2.value = L.__g;'],
+  'no point-light shadow': ['L.world.shadowLight.castShadow = false;', 'L.world.shadowLight.castShadow = true;'],
 };
 // exterior parts one by one (top-level children of the outdoor zone)
 const parts = await page.evaluate(() => window.__lobby.world.outdoor.flatMap((z) => z.group.children.map((c, i) => [i, c.name || c.type, (() => { let n = 0; c.traverse((o) => { if (o.isMesh) n += ((o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3) * (o.isInstancedMesh ? o.count : 1); }); return Math.round(n); })()])));

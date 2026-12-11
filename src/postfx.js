@@ -6,6 +6,7 @@ import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 
 const GradeShader = {
   uniforms: { tDiffuse: { value: null }, uVignette: { value: 0.28 }, uTime: { value: 0 }, uGrain: { value: 0.018 } },
@@ -58,13 +59,22 @@ class PrepassRenderPass extends RenderPass {
     renderer.setClearColor(0x000000, 0);
     renderer.clear();
     renderWithPrepass(renderer, this.scene, this.camera);
+    if (this.onDepth) this.onDepth(readBuffer.depthTexture);
   }
 }
 
-export function createComposer(renderer, scene, camera, quality) {
+const AA_SAMPLES = { msaa4: 4, msaa2: 2, smaa: 0, smaa2: 2, none: 0 };
+
+/**
+ * aa: 'smaa' (default) = no MSAA on the HDR target + SMAA on the tone-mapped image. Measured on the
+ * lobby view (M4, 1600x900): MSAA 4x 41.7 ms -> SMAA 27.3 ms with edges that are hard to tell apart.
+ */
+export function createComposer(renderer, scene, camera, quality, { aa = 'smaa' } = {}) {
   const hi = quality === 'high';
   const size = renderer.getDrawingBufferSize(new THREE.Vector2());
-  const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: hi ? 4 : 2 });
+  const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: AA_SAMPLES[aa] ?? 0 });
+  // the main pass keeps its (resolved) depth so GTAO can reuse it instead of redrawing the scene
+  if (hi) { rt.depthTexture = new THREE.DepthTexture(size.x, size.y); rt.depthTexture.type = THREE.UnsignedIntType; }
   const composer = new EffectComposer(renderer, rt);
   const renderPass = new PrepassRenderPass(scene, camera);
   composer.addPass(renderPass);
@@ -79,6 +89,15 @@ export function createComposer(renderer, scene, camera, quality) {
     gtao.blendIntensity = 0.85;
     gtao.updateGtaoMaterial({ radius: 0.45, distanceExponent: 1.4, thickness: 1.2, scale: 1.0, samples: 16, distanceFallOff: 1.0 });
     gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 });
+    // G-buffer = the main pass's depth (normals reconstructed from depth): saves a full scene
+    // redraw with MeshNormalMaterial (~240 draw calls / 5 M triangles in the lobby view)
+    gtao.setGBuffer(rt.depthTexture);
+    renderPass.onDepth = (d) => {
+      if (!d || gtao.gtaoMaterial.uniforms.tDepth.value === d) return;
+      gtao.gtaoMaterial.uniforms.tDepth.value = d;
+      gtao.pdMaterial.uniforms.tDepth.value = d;
+      gtao.depthRenderMaterial.uniforms.tDepth.value = d;
+    };
     composer.addPass(gtao);
   }
   // bloom only for genuinely bright sources (lamp bulbs, the sun disc): a high threshold keeps a
@@ -86,10 +105,20 @@ export function createComposer(renderer, scene, camera, quality) {
   const bloom = new UnrealBloomPass(new THREE.Vector2(size.x / 2, size.y / 2), 0.1, 0.3, 4.0);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
+  // anti-aliasing: MSAA on the HDR target, optionally SMAA on the tone-mapped image
+  const smaa = new SMAAPass(size.x, size.y);
+  smaa.enabled = aa.startsWith('smaa');
+  composer.addPass(smaa);
   const grade = new ShaderPass(GradeShader);
   composer.addPass(grade);
+  const setAA = (mode) => {
+    const samples = AA_SAMPLES[mode];
+    if (samples === undefined) return;
+    for (const t of [composer.renderTarget1, composer.renderTarget2]) if (t.samples !== samples) { t.samples = samples; t.dispose(); }
+    smaa.enabled = mode.startsWith('smaa');
+  };
   return {
-    composer, gtao, bloom, grade, renderPass,
+    composer, gtao, bloom, grade, renderPass, smaa, setAA,
     setCamera(cam) { renderPass.camera = cam; if (gtao) gtao.camera = cam; },
     setSize(w, h) { composer.setSize(w, h); },
   };
