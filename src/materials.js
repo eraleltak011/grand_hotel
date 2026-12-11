@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { ProcTex, leafTexture } from './proctex.js';
 
 const loader = new THREE.TextureLoader();
-function loadTex(url, srgb, aniso) {
+export function loadTex(url, srgb, aniso) {
   return new Promise((res, rej) => {
     loader.load(url, (t) => {
       t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -13,7 +13,7 @@ function loadTex(url, srgb, aniso) {
     }, undefined, rej);
   });
 }
-async function scanSet(name, aniso) {
+export async function scanSet(name, aniso) {
   const base = `${import.meta.env.BASE_URL}tex/${name}`;
   const [map, normalMap, arm] = await Promise.all([
     loadTex(`${base}_diff.jpg`, true, aniso),

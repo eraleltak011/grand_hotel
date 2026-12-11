@@ -54,7 +54,14 @@ export function createLights(scene, quality, arch) {
 }
 
 /** Point light helper for practicals. */
-export function practical(scene, lights, pos, intensity, { color = new THREE.Color(1.0, 0.72, 0.45), distance = 0, shadow = false, mapSize = 512, decay = 2 } = {}) {
+export function practical(scene, lights, pos, intensity, { color = new THREE.Color(1.0, 0.72, 0.45), distance = 0, shadow = false, mapSize = 512, decay = 2, priority = 1 } = {}) {
+  // Zone-managed lights: register a candidate; the World assigns pooled PointLights to the most
+  // important candidates of the visible zones (light count stays constant -> no shader recompiles).
+  if (lights && lights.candidates) {
+    const c = { pos: pos.clone(), intensity, color: color.clone(), distance, shadow, mapSize, priority: shadow ? 4 : priority };
+    lights.candidates.push(c);
+    return { position: c.pos, candidate: c, shadow: null };
+  }
   const l = new THREE.PointLight(color, intensity, distance, decay);
   l.position.copy(pos);
   if (shadow) {

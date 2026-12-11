@@ -1,7 +1,6 @@
 // Three camera modes: reference composition, orbit overview, first-person walk (desktop + touch).
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { D } from './dims.js';
 
 export const VIEWS = {
   ref: { pos: [-3.1, 1.62, 11.0], target: [1.6, 4.3, -9.0], fov: 58 },
@@ -19,21 +18,10 @@ export const VIEWS = {
   painting: { pos: [6.7, 7.0, -10.6], target: [6.7, 8.3, -14], fov: 55 },
 };
 
-// walkable ground height
-export function groundHeight(x, z, y) {
-  const s = D.stair;
-  const onGallery = y > 3.2 && (x < D.vL + 0.25 || x > D.vR - 0.25 || z < D.vB + 0.25);
-  if (x > s.x0 + 0.15 && x < s.x1 - 0.15 && z < s.zStart + 0.2 && z > s.zEnd - 0.1) {
-    const t = THREE.MathUtils.clamp((s.zStart - z) / (s.zStart - s.zEnd), 0, 1);
-    return t * D.G;
-  }
-  if (onGallery) return D.G;
-  return 0;
-}
-
 export class CameraRig {
-  constructor(camera, dom, arch) {
-    this.camera = camera; this.dom = dom; this.arch = arch;
+  constructor(camera, dom, world) {
+    this.camera = camera; this.dom = dom; this.world = world;
+    this.feet = new THREE.Vector3();
     this.mode = 'ref';
     this.orbit = new OrbitControls(camera, dom);
     this.orbit.enableDamping = true;
@@ -54,7 +42,10 @@ export class CameraRig {
     addEventListener('keydown', (e) => { this.keys.add(e.code); });
     addEventListener('keyup', (e) => { this.keys.delete(e.code); });
     this.dom.addEventListener('click', () => {
-      if (this.mode === 'walk' && !this.isTouch && document.pointerLockElement !== this.dom) this.dom.requestPointerLock?.();
+      if (this.mode !== 'walk') return;
+      if (this.isTouch) return;
+      if (document.pointerLockElement !== this.dom) this.dom.requestPointerLock?.();
+      else if (this.onTap) this.onTap();
     });
     document.addEventListener('pointerlockchange', () => { this.locked = document.pointerLockElement === this.dom; });
     addEventListener('mousemove', (e) => {
@@ -72,7 +63,7 @@ export class CameraRig {
       for (const t of e.changedTouches) {
         const left = t.clientX < innerWidth * 0.45;
         if (left && !this.touch.move) this.touch.move = { id: t.identifier, x0: t.clientX, y0: t.clientY, x: t.clientX, y: t.clientY };
-        else if (!left && !this.touch.look) this.touch.look = { id: t.identifier, x: t.clientX, y: t.clientY };
+        else if (!left && !this.touch.look) this.touch.look = { id: t.identifier, x: t.clientX, y: t.clientY, x0: t.clientX, y0: t.clientY, t: performance.now() };
       }
       e.preventDefault();
     };
@@ -92,7 +83,11 @@ export class CameraRig {
     const te = (e) => {
       for (const t of e.changedTouches) {
         if (this.touch.move && t.identifier === this.touch.move.id) this.touch.move = null;
-        if (this.touch.look && t.identifier === this.touch.look.id) this.touch.look = null;
+        if (this.touch.look && t.identifier === this.touch.look.id) {
+          // a short tap on the look side operates the door in front
+          if (performance.now() - this.touch.look.t < 250 && Math.hypot(t.clientX - this.touch.look.x0, t.clientY - this.touch.look.y0) < 12 && this.onTap) this.onTap();
+          this.touch.look = null;
+        }
       }
     };
     this.dom.addEventListener('touchstart', ts, { passive: false });
@@ -111,72 +106,57 @@ export class CameraRig {
   setView(name) {
     const v = VIEWS[name];
     if (!v) return;
-    this.camera.position.set(...v.pos);
-    this.setFov(v.fov || 58);
-    this.camera.updateProjectionMatrix();
-    this.camera.lookAt(...v.target);
-    this.orbit.target.set(...v.target);
+    this.place(v.pos, v.target, v.fov || 58);
+  }
+
+  place(pos, target, fov = 58) {
+    this.camera.position.set(...pos);
+    this.setFov(fov);
+    this.camera.lookAt(...target);
+    this.orbit.target.set(...target);
   }
 
   setMode(mode) {
     this.mode = mode;
+    document.body.classList.toggle('walk', mode === 'walk');
     this.orbit.enabled = mode === 'orbit';
     if (document.pointerLockElement) document.exitPointerLock();
     if (mode === 'ref') this.setView('ref');
-    if (mode === 'orbit') { this.setView('overview'); this.setFov(55); this.orbit.update(); }
+    if (mode === 'orbit') {
+      const here = this.world.zoneAt(this.camera.position);
+      if (here && here.id !== 'lobby' && here.orbitView) { this.orbitZone = here; this.place(...here.orbitView); }
+      else { this.orbitZone = null; this.setView('overview'); this.setFov(55); }
+      this.orbit.update();
+    }
     if (mode === 'walk') {
       // start from current position at eye height, facing current direction
       const p = this.camera.position;
       const d = new THREE.Vector3(); this.camera.getWorldDirection(d);
       this.yaw = Math.atan2(-d.x, -d.z); this.pitch = Math.asin(THREE.MathUtils.clamp(d.y, -1, 1));
-      const gy = groundHeight(p.x, p.z, p.y);
-      if (Math.abs(p.y - gy - this.eye) > 1.5) { p.set(-2.5, this.eye, 9.5); this.yaw = -0.15; this.pitch = 0.08; }
+      const gy = this.world.groundAt(p.x, p.z, p.y - this.eye);
+      if (gy === null || Math.abs(p.y - gy - this.eye) > 0.6) {
+        // start on the floor below the camera if there is one, else at the lobby entrance
+        const g2 = this.world.groundAt(p.x, p.z, Math.max(0, p.y - this.eye - 1.0));
+        if (g2 !== null && Math.abs(p.y - this.eye - g2) < 3) p.y = g2 + this.eye;
+        else { p.set(-2.5, this.eye, 9.5); this.yaw = -0.15; this.pitch = 0.08; }
+      }
+      this.feet.set(p.x, p.y - this.eye, p.z);
+      this.feet.y = this.world.groundAt(p.x, p.z, this.feet.y) ?? this.feet.y;
       this.setFov(62);
-    }
-  }
-
-  collide(p) {
-    const r = 0.28;
-    p.x = THREE.MathUtils.clamp(p.x, D.xL + 0.5, D.xR - 0.5);
-    p.z = THREE.MathUtils.clamp(p.z, D.zB + 0.5, D.zF - 0.5);
-    const feet = p.y - this.eye;
-    for (const c of this.arch.colliders) {
-      if (c.y0 !== undefined && (feet > c.y1 || feet + 1.7 < c.y0)) continue;
-      if (p.x > c.x0 - r && p.x < c.x1 + r && p.z > c.z0 - r && p.z < c.z1 + r) {
-        const dx0 = p.x - (c.x0 - r), dx1 = c.x1 + r - p.x, dz0 = p.z - (c.z0 - r), dz1 = c.z1 + r - p.z;
-        const m = Math.min(dx0, dx1, dz0, dz1);
-        if (m === dx0) p.x = c.x0 - r; else if (m === dx1) p.x = c.x1 + r; else if (m === dz0) p.z = c.z0 - r; else p.z = c.z1 + r;
-      }
-    }
-    // gallery edge: cannot fall into the void
-    if (feet > 3.2) {
-      const s = D.stair;
-      const onStairTop = p.x > s.x0 && p.x < s.x1 && p.z > D.vB - 0.4;
-      if (!onStairTop) {
-        const inVoid = p.x > D.vL + 0.35 && p.x < D.vR - 0.35 && p.z > D.vB + 0.35;
-        if (inVoid) {
-          const dl = p.x - (D.vL + 0.35), dr = D.vR - 0.35 - p.x, db = p.z - (D.vB + 0.35);
-          const m = Math.min(dl, dr, db);
-          if (m === dl) p.x = D.vL + 0.35; else if (m === dr) p.x = D.vR - 0.35; else p.z = D.vB + 0.35;
-        }
-      }
-    } else {
-      // stair side walls when on the ground floor beside the stair
-      const s = D.stair;
-      if (p.z < s.zStart - 0.9 && p.z > s.zEnd && feet < 1) {
-        if (p.x > s.x0 - 0.3 && p.x < s.x0 + 0.1) p.x = s.x0 - 0.3;
-        if (p.x < s.x1 + 0.3 && p.x > s.x1 - 0.1) p.x = s.x1 + 0.3;
-      }
     }
   }
 
   update(dt) {
     if (this.mode === 'orbit') {
       this.orbit.update();
+      // keep the orbit camera inside the zone it orbits in (the lobby, or the room it was started in)
       const p = this.camera.position;
-      p.x = THREE.MathUtils.clamp(p.x, D.xL + 0.6, D.xR - 0.6);
-      p.z = THREE.MathUtils.clamp(p.z, D.zB + 0.6, D.zF - 0.6);
-      p.y = THREE.MathUtils.clamp(p.y, 0.4, D.C - 0.9);
+      const z = this.orbitZone || this.world.zones.get('lobby');
+      const b = z.bounds;
+      const m = 0.5;
+      p.x = THREE.MathUtils.clamp(p.x, b.min.x + m, b.max.x - m);
+      p.z = THREE.MathUtils.clamp(p.z, b.min.z + m, b.max.z - m);
+      p.y = THREE.MathUtils.clamp(p.y, b.min.y + 0.4, b.max.y - (z.id === 'lobby' ? 0.9 : 0.15));
       return;
     }
     if (this.mode !== 'walk') return;
@@ -196,11 +176,12 @@ export class CameraRig {
     const speed = k.has('ShiftLeft') || k.has('ShiftRight') ? 3.2 : 1.5;
     this.vel.lerp(want.multiplyScalar(speed), 1 - Math.exp(-dt * 8));
     const p = this.camera.position;
-    p.addScaledVector(this.vel, dt);
-    this.collide(p);
-    const gy = groundHeight(p.x, p.z, p.y - this.eye + 0.5);
+    const next = this.feet.clone().addScaledVector(this.vel, dt);
+    const res = this.world.resolveMove(this.feet, next);
+    this.feet.copy(res);
+    p.x = res.x; p.z = res.z;
     const bob = Math.sin(performance.now() * 0.009) * 0.012 * Math.min(1, this.vel.length());
-    p.y = THREE.MathUtils.lerp(p.y, gy + this.eye + bob, 1 - Math.exp(-dt * 12));
+    p.y = THREE.MathUtils.lerp(p.y, res.y + this.eye + bob, 1 - Math.exp(-dt * 12));
     this.camera.quaternion.setFromEuler(new THREE.Euler(this.pitch, this.yaw, 0, 'YXZ'));
   }
 }

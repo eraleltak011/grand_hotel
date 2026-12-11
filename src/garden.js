@@ -41,7 +41,7 @@ function maple(x, z, s, M, store) {
   }
 }
 
-function pine(x, z, s, store) {
+export function pine(x, z, s, store, tuftsPerPad = 90) {
   const b = { bark: [] };
   const spots = [];
   // leaning trunk
@@ -62,11 +62,11 @@ function pine(x, z, s, store) {
   spots.push(c.getPointAt(1));
   for (const sp of spots) {
     // flattened pad of needle tufts
-    const n = 90;
+    const n = tuftsPerPad;
     for (let i = 0; i < n; i++) {
       const a = rr(0, Math.PI * 2), r = Math.sqrt(R()) * 0.75 * s;
       const p = sp.clone().add(V3(Math.cos(a) * r, rr(-0.08, 0.22) * s, Math.sin(a) * r * 0.85));
-      store.pine.push({ p, s: rr(0.16, 0.24) * s, r: [rr(-0.8, 0.8) - Math.PI / 2 * 0.6, rr(0, 6.3), rr(-0.5, 0.5)] });
+      store.pine.push({ p, s: rr(0.16, 0.24) * s * Math.sqrt(90 / n), r: [rr(-0.8, 0.8) - Math.PI / 2 * 0.6, rr(0, 6.3), rr(-0.5, 0.5)] });
     }
   }
 }
@@ -103,7 +103,8 @@ export function buildGarden(ctx) {
   const b = new Batcher();
   const store = { bark: [], maple: [], pine: [], shrub: [], cores: [] };
   const X0 = D.xL - D.wallT; // exterior face
-  // ground: moss lawn with soft undulation
+  // ground: moss lawn with soft undulation (replaced by the exterior terrain when present)
+  if (!ctx.noGround) {
   const ground = new THREE.PlaneGeometry(60, 70, 60, 70);
   ground.rotateX(-Math.PI / 2);
   const gp = ground.attributes.position, gu = ground.attributes.uv;
@@ -115,14 +116,30 @@ export function buildGarden(ctx) {
   }
   ground.computeVertexNormals();
   b.add(ground, M.moss);
-  // gravel apron along the building & stone foundation
-  b.add(box(2.4, 0.02, D.zF - D.zB + 6, { bevel: 0, uvScale: 6 }), M.gravel, mat(X0 - 1.2, GY + 0.01, (D.zF + D.zB) / 2));
+  }
+  // sea-side terrace along the lobby facade: granite slabs in running bond, kerb, foundation plinth
+  const TW = ctx.terraceWidth || 2.4;
+  {
+    const z0 = D.zB - 1.6, z1 = D.zF + 1.6;
+    let row = 0;
+    for (let x = X0; x > X0 - TW + 0.01; x -= 0.6, row++) {
+      const w = Math.min(0.6, x - (X0 - TW));
+      let z = z0 + (row % 2) * 0.45;
+      if (row % 2) b.add(box(w - 0.008, 0.08, 0.45 - 0.008, { bevel: 0.006, uvScale: 1 }), M.stone, mat(x - w / 2, GY + 0.04, z0 + 0.225));
+      while (z < z1 - 0.05) {
+        const L = Math.min(0.9, z1 - z);
+        b.add(box(w - 0.008, 0.08 + rr(-0.003, 0.003), L - 0.008, { bevel: 0.006, uvScale: 1, uvOffset: [rr(0, 1), rr(0, 1)] }), M.stone, mat(x - w / 2, GY + 0.04, z + L / 2, rr(-0.002, 0.002), 0, rr(-0.002, 0.002)));
+        z += L;
+      }
+    }
+  }
   b.add(box(0.25, 0.6, D.zF - D.zB + 1, { bevel: 0.02, uvScale: 1.5 }), M.stone, mat(X0 - 0.1, GY + 0.0, (D.zF + D.zB) / 2));
-  // curb stones
-  for (let z = D.zB - 2; z < D.zF + 2; z += 0.62) b.add(box(0.18, 0.12, 0.6, { bevel: 0.03, uvScale: 1 }), M.stone, mat(X0 - 2.45, GY + 0.04, z + rr(-0.01, 0.01), 0, rr(-0.02, 0.02), 0));
+  // kerb stones at the terrace edge
+  for (let z = D.zB - 2; z < D.zF + 2; z += 0.62) b.add(box(0.18, 0.16, 0.6, { bevel: 0.03, uvScale: 1 }), M.stone, mat(X0 - TW - 0.09, GY + 0.04, z + rr(-0.01, 0.01), 0, rr(-0.02, 0.02), 0));
+  const off = TW - 2.4 + 0.9; // garden features shift outward to make room for the terrace
   // stepping stones meandering
   for (let i = 0; i < 18; i++) {
-    const z = 11 - i * 1.25, x = X0 - 4 - Math.sin(i * 0.6) * 1.4;
+    const z = 11 - i * 1.25, x = X0 - 4 - off - Math.sin(i * 0.6) * 1.4;
     const g = clean(new THREE.CylinderGeometry(rr(0.3, 0.42), rr(0.32, 0.45), 0.12, 9));
     const p = g.attributes.position;
     for (let k = 0; k < p.count; k++) p.setXYZ(k, p.getX(k) * (1 + Math.sin(k * 1.7) * 0.08), p.getY(k), p.getZ(k) * (0.8 + Math.cos(k * 2.3) * 0.08));
@@ -131,7 +148,7 @@ export function buildGarden(ctx) {
   }
   // stone lantern (kasuga-doro)
   {
-    const lx = X0 - 3.0, lz = 1.6;
+    const lx = X0 - 3.0 - off, lz = 1.6;
     const at = (...a) => mat(lx, GY, lz).multiply(mat(...a));
     b.add(lathe([[0.001, 0], [0.32, 0], [0.32, 0.08], [0.22, 0.14], [0.001, 0.14]], 6, Math.PI / 6), M.stone, at());
     b.add(lathe(smoothProfile([[0.1, 0], [0.09, 0.3], [0.1, 0.55], [0.12, 0.6]], 12), 16), M.stone, at(0, 0.14, 0));
@@ -142,7 +159,7 @@ export function buildGarden(ctx) {
     b.add(lathe(smoothProfile([[0.001, 0], [0.07, 0.02], [0.08, 0.07], [0.04, 0.13], [0.001, 0.16]], 12), 12), M.stone, at(0, 1.44, 0));
   }
   // garden rocks
-  for (const [x, z, s] of [[X0 - 2.6, 4.2, 0.6], [X0 - 5.2, -2.5, 0.8], [X0 - 3.5, -7.5, 0.5], [X0 - 6, 7, 0.7]]) {
+  for (const [x, z, s] of [[X0 - 2.6 - off, 4.2, 0.6], [X0 - 5.2 - off, -2.5, 0.8], [X0 - 3.5 - off, -7.5, 0.5], [X0 - 6 - off, 7, 0.7]]) {
     const g = clean(new THREE.IcosahedronGeometry(s, 3));
     const p = g.attributes.position;
     for (let k = 0; k < p.count; k++) { const v = V3(p.getX(k), p.getY(k), p.getZ(k)); const n = 1 + 0.18 * Math.sin(v.x * 7 + v.z * 3) + 0.1 * Math.cos(v.y * 9); v.multiplyScalar(n); v.y *= 0.6; p.setXYZ(k, v.x, v.y, v.z); }
@@ -150,16 +167,16 @@ export function buildGarden(ctx) {
     b.add(g, M.stone, mat(x, GY + s * 0.15, z));
   }
   // trees
-  maple(X0 - 3.6, 8.0, 1.25, M, store);
-  maple(X0 - 5.5, -3.2, 1.45, M, store);
-  maple(X0 - 3.2, -10.5, 1.1, M, store);
+  maple(X0 - 3.6 - off, 8.0, 1.25, M, store);
+  maple(X0 - 5.5 - off, -3.2, 1.45, M, store);
+  maple(X0 - 3.2 - off, -10.5, 1.1, M, store);
   maple(X0 - 9.5, 3.0, 1.6, M, store);
   maple(X0 - 8.0, 13.5, 1.3, M, store);
   pine(X0 - 6.5, 10.5, 1.2, store);
   pine(X0 - 8.0, -9.0, 1.4, store);
-  pine(X0 - 2.8, -0.5, 0.75, store);
+  pine(X0 - 2.8 - off, -0.5, 0.75, store);
   // clipped azalea mounds
-  for (const [x, z, a, h, c] of [[X0 - 1.8, 9.8, 0.9, 0.55, 0.7], [X0 - 2.0, 6.2, 0.7, 0.45, 0.6], [X0 - 2.2, -1.8, 1.1, 0.6, 0.8], [X0 - 1.9, -5.5, 0.8, 0.5, 0.7], [X0 - 4.5, 0.2, 0.6, 0.4, 0.5], [X0 - 2.4, -12.8, 1.0, 0.55, 0.8], [X0 - 7, -5.5, 1.2, 0.7, 1.0]]) shrub(x, z, a, h, c, store);
+  for (const [x, z, a, h, c] of [[X0 - 1.8, 9.8, 0.9, 0.55, 0.7], [X0 - 2.0, 6.2, 0.7, 0.45, 0.6], [X0 - 2.2, -1.8, 1.1, 0.6, 0.8], [X0 - 1.9, -5.5, 0.8, 0.5, 0.7], [X0 - 4.5, 0.2, 0.6, 0.4, 0.5], [X0 - 2.4, -12.8, 1.0, 0.55, 0.8], [X0 - 7, -5.5, 1.2, 0.7, 1.0]]) shrub(x - off - 0.4, z, a, h, c, store);
   // pavilion with tiled hip roof in the distance
   {
     const px = X0 - 14, pz = 2;
@@ -177,8 +194,7 @@ export function buildGarden(ctx) {
     b.add(roof, M.roofTile, mat(px, ry, pz, 0, Math.PI / 2, 0));
     b.add(roof, M.roofTile, mat(px, ry - 0.02, pz, 0, Math.PI / 2, 0, 1, -0.05, 1));
   }
-  // boundary hedge
-  for (let z = -22; z < 22; z += 1.1) shrub(X0 - 18, z, 0.8, 1.2, 0.8, store);
+  // (the lawn now runs out to the bluff-edge balustrade; no boundary hedge)
 
   const bark = mergeGeometries(store.bark, false);
   b.add(bark, M.bark);

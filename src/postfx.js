@@ -38,7 +38,8 @@ export function renderWithPrepass(renderer, scene, camera) {
   scene.traverseVisible((o) => {
     if (!(o.isMesh)) return;
     const m = o.material;
-    if (Array.isArray(m) || m.transparent || m.alphaTest > 0 || !m.depthWrite) { o.visible = false; hidden.push(o); }
+    // vertex-displaced surfaces (the sea) must not be pre-depthed with an undisplaced depth material
+    if (Array.isArray(m) || m.transparent || m.alphaTest > 0 || !m.depthWrite || o.userData.noPrepass) { o.visible = false; hidden.push(o); }
     else { swapped.push([o, m]); o.material = m.side === THREE.DoubleSide ? depthMatDS : depthMat; }
   });
   const bg = scene.background; scene.background = null;

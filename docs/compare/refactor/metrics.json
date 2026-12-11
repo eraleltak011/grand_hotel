@@ -1,0 +1,49 @@
+{
+  "label": "refactor",
+  "quality": "high",
+  "resolution": [
+    1600,
+    900
+  ],
+  "startup_s": 3.051,
+  "shots": {
+    "lobby_wide": {
+      "ms": 43.5,
+      "calls": 546,
+      "tris": 19116053
+    },
+    "gallery": {
+      "ms": 34.6,
+      "calls": 290,
+      "tris": 11382603
+    },
+    "front_desk": {
+      "ms": 30.6,
+      "calls": 289,
+      "tris": 9947475
+    },
+    "chandelier": {
+      "ms": 39.2,
+      "calls": 370,
+      "tris": 16546473
+    }
+  },
+  "memory": {
+    "meshes": 123,
+    "loaded_tris": 3977556,
+    "geometry_MB": 323.6,
+    "textures_MB": 524.2,
+    "gl": {
+      "geometries": 125,
+      "textures": 80
+    }
+  },
+  "zoneSwitch": {
+    "zone": "room201",
+    "loadMs": 0,
+    "buildMs": 0
+  },
+  "console": [
+    "error: Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ]
+}

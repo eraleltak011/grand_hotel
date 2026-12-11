@@ -1,17 +1,12 @@
 // "Lamp glow": cheap diffuse-only light pools from the many small practical lamps (wall sconces,
-// aisle pendants, newel globes). Real PointLights cost a full BRDF evaluation for every fragment of
-// every material; these only add wrapped-Lambert irradiance within a short radius, and the
-// positions live in world space so the planar-reflection and cube-capture passes stay correct.
-import * as THREE from 'three';
+// aisle pendants, newel globes, table lamps). Real PointLights cost a full BRDF evaluation for every
+// fragment of every material; these only add wrapped-Lambert irradiance within a short radius.
+// The World fills a fixed-size uniform pool with the spots of the zones that are currently visible
+// (nearest/brightest first), so the cost is bounded no matter how large the hotel grows.
+// Positions are in world space, so the planar-reflection and cube-capture passes stay correct.
 
-export function applyGlow(materials, spots, { radius = 5.0 } = {}) {
-  if (!spots.length) return;
-  const N = spots.length;
-  const uniforms = {
-    uGlowPos: { value: spots.map((s) => s.pos.clone()) },
-    uGlowCol: { value: spots.map((s) => s.color.clone().multiplyScalar(s.intensity)) },
-    uGlowR2: { value: radius * radius },
-  };
+export function applyGlow(materials, uniforms) {
+  const N = uniforms.uGlowPos.value.length;
   for (const m of materials) {
     if (!m || m.userData.glow) continue;
     m.userData.glow = true;

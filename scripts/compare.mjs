@@ -43,7 +43,7 @@ const t0 = Date.now();
 await page.goto(`${base}?shot=1&q=${q}&pr=1`);
 await page.waitForFunction(() => window.__lobby && (window.__lobby.ready || window.__lobby.error), null, { timeout: 600000 });
 const startup = (Date.now() - t0) / 1000;
-await page.addStyleTag({ content: '#ui,#hint,#stats{display:none!important}' });
+await page.addStyleTag({ content: '#ui,#hint,#stats,#doorhint,#reticle,#loading{display:none!important}' });
 
 const only = opt.only ? opt.only.split(',') : Object.keys(SHOTS);
 const metrics = { label, quality: q, resolution: [W, H], startup_s: startup, shots: {} };

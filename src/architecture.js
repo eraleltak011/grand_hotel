@@ -73,6 +73,8 @@ export class Architecture {
       { u0: -6.6, u1: -4.6, v0: 0, v1: 3.1, kind: 'door' },
       { u0: -1.0, u1: 1.0, v0: 0, v1: 3.1, kind: 'door' },
       { u0: 9.6, u1: 11.2, v0: 0, v1: 2.6, kind: 'elevator' },
+      // 2F: arched opening from the back gallery into the guest-wing corridor (portal gallery-corridor)
+      { u0: -2.2, u1: 0.2, v0: D.G, v1: D.G + 2.55, kind: 'arch' },
     ];
     this.wall(B, D.xL, D.xR, backOpen, 'back');
 
@@ -155,6 +157,7 @@ export class Architecture {
       else if (o.kind === 'door') this.doorway(Mw, o);
       else if (o.kind === 'entrance') this.entrance(Mw, o);
       else if (o.kind === 'elevator') this.elevator(Mw, o);
+      else if (o.kind === 'arch') this.archway(Mw, o);
     }
   }
 
@@ -226,6 +229,46 @@ export class Architecture {
     // head ornament: cornice over the casing
     b.add(box(W + cw * 2 + 0.12, 0.09, 0.09, { bevel: 0.01 }), M.woodDark, mul(Mw, (o.u0 + o.u1) / 2, o.v1 + cw + 0.045, 0.045));
     b.add(sweep(PROFILES.smallOgee(0.9).map(([x, y]) => [-y, x]), [V3(o.u0 - cw - 0.04, 0, 0), V3(o.u1 + cw + 0.04, 0, 0)], { up: V3(0, 0, 1), capStart: true, capEnd: true }), M.woodDark, mul(Mw, 0, o.v1 + cw + 0.09, 0.0));
+  }
+
+  // Round-headed opening through the full wall: plaster spandrels, wooden soffit lining, moulded
+  // architraves on both faces and a carved keystone on the lobby side.
+  archway(Mw, o) {
+    const { b, M } = this;
+    const t = D.wallT;
+    const r = (o.u1 - o.u0) / 2, uc = (o.u0 + o.u1) / 2, spring = o.v1 - r;
+    const sh = new THREE.Shape();
+    sh.moveTo(o.u0, spring); sh.lineTo(o.u0, o.v1 + 0.001); sh.lineTo(o.u1, o.v1 + 0.001); sh.lineTo(o.u1, spring);
+    sh.absarc(uc, spring, r, 0, Math.PI, false);
+    let sp = new THREE.ExtrudeGeometry(sh, { depth: t, bevelEnabled: false, curveSegments: 48 });
+    sp = clean(sp); projectUV(sp, 2.2, 'x');
+    b.add(sp, M.plaster, mul(Mw, 0, 0, -t));
+    const arcPts = (rr, n = 40) => {
+      const pts = [V3(uc + rr, o.v0, 0), V3(uc + rr, spring, 0)];
+      for (let i = 1; i < n; i++) { const a = (i / n) * Math.PI; pts.push(V3(uc + Math.cos(a) * rr, spring + Math.sin(a) * rr, 0)); }
+      pts.push(V3(uc - rr, spring, 0), V3(uc - rr, o.v0, 0));
+      return pts;
+    };
+    // soffit & jamb lining (wood)
+    b.add(sweep([[-0.028, -t], [0, -t], [0, 0], [-0.028, 0]], arcPts(r), { up: V3(0, 0, 1), uvScale: 1.5 }), M.wood, Mw.clone());
+    // architraves on both faces
+    const cw = 0.15;
+    const prof = [[0, 0], [0.014, 0], [0.02, 0.022], [0.03, 0.034], [0.03, 0.08], [0.04, 0.092], [0.042, cw - 0.016], [0.034, cw], [0, cw]].map(([w, l]) => [l, w]);
+    const back = Mw.clone().multiply(mat(0, 0, -t, 0, Math.PI, 0));
+    b.add(sweep(prof, arcPts(r), { up: V3(0, 0, 1), capStart: true, capEnd: true }), M.woodDark, Mw.clone().multiply(mat(0, 0, 0.004)));
+    const mirrored = arcPts(r).map((p) => V3(-p.x, p.y, 0)).reverse();
+    b.add(sweep(prof, mirrored, { up: V3(0, 0, 1), capStart: true, capEnd: true }), M.woodDark, back.clone().multiply(mat(0, 0, 0.004)));
+    // keystone with a carved rosette (lobby face)
+    const ks = new THREE.Shape();
+    ks.moveTo(-0.11, 0); ks.lineTo(0.11, 0); ks.lineTo(0.15, 0.32); ks.lineTo(-0.15, 0.32); ks.lineTo(-0.11, 0);
+    const kg = extrude(ks, 0.06, { bevel: 0.01, bevelSeg: 2, uvScale: 0.6, grain: 'y' });
+    b.add(kg, M.woodDark, mul(Mw, uc, o.v1 - 0.05, 0.0));
+    b.add(lathe(smoothProfile([[0.001, 0.016], [0.03, 0.014], [0.05, 0.006], [0.055, 0]], 8), 20), M.gold, mul(Mw, uc, o.v1 + 0.11, 0.07, Math.PI / 2, 0, 0));
+    // plinth blocks at the foot of each architrave
+    for (const u of [o.u0 - cw / 2, o.u1 + cw / 2]) {
+      b.add(box(cw + 0.03, 0.24, 0.05, { bevel: 0.006, uvScale: 0.6, grain: 'y' }), M.woodDark, mul(Mw, u, o.v0 + 0.12, 0.025));
+      b.add(box(cw + 0.03, 0.24, 0.05, { bevel: 0.006, uvScale: 0.6, grain: 'y' }), M.woodDark, back.clone().multiply(mat(-u, o.v0 + 0.12, 0.025)));
+    }
   }
 
   windowUnit(Mw, o, side) {
